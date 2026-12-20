@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Void Machine · V2 Antimatter</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05010a; overflow: hidden; touch-action: none; }
+  body { font-family: "Courier New", ui-monospace, monospace; color: #e9d8ff; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; }
+  .hud { position: fixed; text-shadow: 0 0 8px #b04dff, 0 0 2px #fff; letter-spacing: 0.12em; }
+  #title { top: 18px; left: 22px; font-size: 13px; pointer-events: none; }
+  #title b { display: block; font-size: 22px; color: #fff; }
+  #stats { top: 18px; right: 22px; text-align: right; font-size: 11px; line-height: 1.7; pointer-events: none; }
+  #stats b { color: #7ff9ff; }
+  #vlink { top: 92px; right: 22px; font-size: 11px; color: #c79bff; border: 1px solid #c79bff; padding: 6px 10px; text-decoration: none; }
+  #tray { bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+  .slot { --c: #7ff9ff; width: 70px; height: 52px; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); background: rgba(20,0,40,0.55);
+          cursor: pointer; color: color-mix(in srgb, var(--c) 55%, #000); display: flex; flex-direction: column; align-items: center; justify-content: center;
+          font-size: 9px; position: relative; transition: transform .12s; }
+  .slot i { position: absolute; top: 3px; left: 5px; font-style: normal; opacity: .6; }
+  .slot span { width: 14px; height: 14px; border-radius: 50%; margin-bottom: 6px; background: radial-gradient(circle, #fff, var(--c) 45%, transparent 70%); }
+  .slot.on { color: var(--c); border-color: var(--c); transform: translateY(-4px); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); }
+  #pull { bottom: 100px; left: 50%; transform: translateX(-50%); font-size: 10px; display: flex; align-items: center; gap: 10px; }
+  #pull input { width: 180px; accent-color: #b04dff; }
+  #hint { left: 22px; top: 78px; font-size: 10px; line-height: 1.75; cursor: pointer; background: rgba(10,0,22,0.55); border: 1px solid rgba(199,155,255,0.3); padding: 10px 12px; }
+  #hint td { padding: 0 10px 0 0; white-space: nowrap; } #hint td:first-child { color: #7ff9ff; }
+  #hint.min table { display: none; } #hint:not(.min) .tip { display: none; }
+  #undo { top: 22px; left: 50%; transform: translateX(-50%); display: none; font: inherit; font-size: 12px; letter-spacing: 0.2em; cursor: pointer;
+          color: #ffc36b; background: rgba(20,0,40,0.6); border: 1px solid #ffc36b; padding: 8px 16px; }
+  @media (max-width: 600px) { #hint { display: none; } .slot { width: 58px; } }
+</style>
+</head>
+<body>
+<div id="title" class="hud">V2 · ANTIMATTER<b>THE VOID MACHINE</b></div>
+<div id="stats" class="hud">CHAMBER · <b id="form">SPHERE</b><br>MATTER · <b id="count">0</b></div>
+<a id="vlink" class="hud" href="index.html">← V1 BUILDER</a>
+<div id="hint" class="hud"><table>
+  <tr><td>POUR</td><td>hold left mouse · space</td></tr>
+  <tr><td>ROTATE</td><td>right-drag · WASD · two fingers</td></tr>
+  <tr><td>ZOOM</td><td>scroll</td></tr>
+  <tr><td>MATTER</td><td>Q / E · 1–5</td></tr>
+  <tr><td>VOID PULL</td><td>[ and ] · slider</td></tr>
+  <tr><td>RESHAPE</td><td>X (it also reshapes on its own)</td></tr>
+  <tr><td>UNDO RESHAPE</td><td>Z</td></tr>
+  <tr><td>CLEAR</td><td>C</td></tr>
+  <tr><td>HIDE</td><td>H</td></tr>
+</table><span class="tip">CONTROLS · H</span></div>
+<button id="undo" class="hud">UNDO RESHAPE · Z</button>
+<div id="pull" class="hud">YOUR SHAPE <input id="pullIn" type="range" min="0" max="100" value="60"> THE VOID'S SHAPE</div>
+<div id="tray" class="hud"></div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// V2 concept: an unseen antimatter gun pours particles into the void; the chamber pulls them into its own forms.
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const MATTER = {
+  lattice: { name: 'LATTICE', rgb: [0.4, 2.0, 2.4], css: '#7ff9ff', hz: 900 },
+  shard:   { name: 'SHARD',   rgb: [2.4, 0.5, 1.9], css: '#ff6be6', hz: 2400 },
+  pulse:   { name: 'PULSE',   rgb: [2.6, 1.5, 0.4], css: '#ffc36b', hz: 420 },
+  ribbon:  { name: 'RIBBON',  rgb: [0.5, 2.4, 1.0], css: '#7dffa8', hz: 1300 },
+  static:  { name: 'STATIC',  rgb: [1.9, 1.9, 2.3], css: '#e8e8ff', hz: 3600 },
+};
+const KINDS = Object.keys(MATTER);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(7, 5, 10);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.5; controls.minDistance = 5; controls.maxDistance = 40;
+controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };
+
+// ---------- the void ----------
+const voidMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { uTime: { value: 0 }, uPulse: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    varying vec3 vDir; uniform float uTime; uniform float uPulse; uniform vec3 uTint;
+    float hash(vec3 p){ p = fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
+      return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    float fbm(vec3 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.5; } return v; }
+    void main(){
+      vec3 d = normalize(vDir);
+      float t = uTime*0.04;
+      float n = fbm(d*2.5 + vec3(t, -t*0.7, t*0.5) + fbm(d*4.0 - t)*0.8);
+      vec3 col = mix(vec3(0.015, 0.0, 0.035), vec3(0.10, 0.012, 0.19), smoothstep(0.35, 0.75, n));
+      col = mix(col, vec3(0.22, 0.02, 0.24), smoothstep(0.68, 0.9, n)*0.6);
+      col *= uTint;
+      col += step(0.997, hash(floor(d*300.0)))*0.5*vec3(0.6,0.5,1.0);
+      col *= 1.0 + uPulse*0.8;
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(80, 48, 32), voidMat));
+const grid = new THREE.GridHelper(80, 80, 0x6a1fb0, 0x2a0a4a);
+grid.position.y = -6; grid.material.transparent = true; grid.material.opacity = 0.35;
+
+// ---------- post: bloom + CRT ----------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.35, 0.5);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const crt = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGlitch: { value: 0 }, uBlock: { value: 0 }, uHue: { value: 0 },
+              uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uTime, uGlitch, uBlock, uHue; uniform vec2 uRes; varying vec2 vUv;
+    float rnd(float x){ return fract(sin(x*91.3458)*47453.5453); }
+    float rnd2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+    vec3 hueShift(vec3 c, float a){ const vec3 k = vec3(0.57735); float ca = cos(a); return c*ca + cross(k,c)*sin(a) + k*dot(k,c)*(1.0-ca); }
+    void main(){
+      vec2 c = vUv - 0.5;
+      float r2 = dot(c, c);
+      vec2 uv = 0.5 + c*(1.0 + 0.08*r2);
+      float band = floor(uv.y*28.0), tick = floor(uTime*24.0);
+      float tear = step(1.0 - uGlitch*0.55, rnd(band + tick));
+      uv.x += tear*(rnd(band*3.1 + uTime)-0.5)*0.08*uGlitch;
+      // block glitch: the machine is thinking
+      vec2 blk = floor(uv*vec2(16.0, 9.0));
+      if (rnd2(blk + tick) < uBlock*0.18) uv += (vec2(rnd2(blk+1.0), rnd2(blk+2.0))-0.5)*0.06;
+      float ca = 0.0015 + r2*0.006 + uGlitch*0.012;
+      vec3 col;
+      col.r = texture2D(tDiffuse, uv + vec2(ca, 0.0)).r;
+      col.g = texture2D(tDiffuse, uv).g;
+      col.b = texture2D(tDiffuse, uv - vec2(ca, 0.0)).b;
+      col = hueShift(col, uHue);
+      col *= 0.9 + 0.1*sin(uv.y*uRes.y*1.6);
+      col *= 0.97 + 0.03*sin(uTime*60.0);
+      col *= smoothstep(0.85, 0.25, length(c));
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) col = vec3(0.0);
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+composer.addPass(crt);
+
+
+bloom.strength = 0.6; bloom.threshold = 0.35; bloom.radius = 0.5;
+
+// ---------- particles ----------
+const N = 40000;
+const P = new Float32Array(N * 3), COL = new Float32Array(N * 3), SIZE = new Float32Array(N);
+const S0 = new Float32Array(N * 3), MID = new Float32Array(N * 3), LAND = new Float32Array(N * 3), FORM = new Float32Array(N * 3);
+const state = new Uint8Array(N), kindOf = new Uint8Array(N), T = new Float32Array(N), SPD = new Float32Array(N), BORN = new Float32Array(N);
+const SEED = new Float32Array(N * 2);
+for (let i = 0; i < N; i++) { SEED[i * 2] = Math.random(); SEED[i * 2 + 1] = Math.random(); P[i * 3 + 1] = -999; }
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
+geo.setAttribute('color', new THREE.BufferAttribute(COL, 3));
+geo.setAttribute('size', new THREE.BufferAttribute(SIZE, 1));
+geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+const pmat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uScale: { value: innerHeight * 0.5 } },
+  vertexShader: 'attribute float size; attribute vec3 color; varying vec3 vC; uniform float uScale;' +
+    'void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * uScale / -mv.z; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'varying vec3 vC; void main(){ vec2 p = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(p)); a *= a; gl_FragColor = vec4(vC * a, a); }',
+});
+const points = new THREE.Points(geo, pmat);
+scene.add(points);
+let head = 0, live = 0;
+
+// ---------- the chamber's forms ----------
+const FORMS = ['SPHERE', 'TORUS', 'HELIX', 'BLOOM', 'CUBE', 'WAVE', 'GALAXY', 'SPIRE'];
+let formIdx = 0;
+const TAU = Math.PI * 2;
+function formPoint(f, a, b, out, o) {
+  let x, y, z;
+  switch (f) {
+    case 0: { const u = a * TAU, v = Math.acos(2 * b - 1), r = 3.3; x = Math.sin(v) * Math.cos(u) * r; y = Math.cos(v) * r; z = Math.sin(v) * Math.sin(u) * r; break; }
+    case 1: { const u = a * TAU, v = b * TAU, R = 3.1, r = 1.1; x = (R + r * Math.cos(v)) * Math.cos(u); y = r * Math.sin(v); z = (R + r * Math.cos(v)) * Math.sin(u); break; }
+    case 2: { const t = a * 4 * Math.PI - 2 * Math.PI, s = b < 0.5 ? 0 : Math.PI, r = 1.7 + (b * 2 % 1) * 0.35; x = r * Math.cos(t + s); y = t * 0.75; z = r * Math.sin(t + s); break; }
+    case 3: { const u = a * TAU, r = 3.8 * Math.abs(Math.cos(2.5 * u)) * Math.sqrt(b); x = r * Math.cos(u); z = r * Math.sin(u); y = Math.sin(r * 1.3) * 0.8 + (b - 0.5) * 0.3; break; }
+    case 4: { const face = Math.floor(b * 6), p = a * 2 - 1, q = (b * 6 % 1) * 2 - 1, k = 2.6, s = face % 2 ? -k : k;
+              if (face < 2) { x = s; y = p * k; z = q * k; } else if (face < 4) { x = p * k; y = s; z = q * k; } else { x = p * k; y = q * k; z = s; } break; }
+    case 5: { x = (a - 0.5) * 9; z = (b - 0.5) * 9; y = Math.sin(x * 0.9) * Math.cos(z * 0.9) * 1.3; break; }
+    case 6: { const arm = Math.floor(b * 3), r = Math.sqrt(a) * 4.6, th = r * 1.3 + arm * TAU / 3 + (b * 3 % 1 - 0.5) * 0.6;
+              x = r * Math.cos(th); z = r * Math.sin(th); y = (b * 7 % 1 - 0.5) * 0.4 * (1 - a); break; }
+    default: { const h = a * 7 - 2.5, r = (1 - a) * 1.6 + 0.15, u = b * TAU; x = r * Math.cos(u + h * 2); y = h; z = r * Math.sin(u + h * 2); }
+  }
+  out[o] = x; out[o + 1] = y; out[o + 2] = z;
+}
+function refreshForms() { for (let i = 0; i < N; i++) formPoint(formIdx, SEED[i * 2], SEED[i * 2 + 1], FORM, i * 3); document.getElementById('form').textContent = FORMS[formIdx]; }
+refreshForms();
+
+// ---------- audio: drone, dark echo, and the hiss of the stream ----------
+let ac = null, master, space, streamGain, streamFilter;
+function initAudio() {
+  if (ac) return;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
+  space = ac.createGain(); space.gain.value = 0.45;
+  const dl = ac.createDelay(2), fb = ac.createGain(), dark = ac.createBiquadFilter();
+  dl.delayTime.value = 0.43; fb.gain.value = 0.55; dark.type = 'lowpass'; dark.frequency.value = 1400;
+  space.connect(dl); dl.connect(dark).connect(fb).connect(dl); dark.connect(master);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.Q.value = 4;
+  const dg = ac.createGain(); dg.gain.value = 0.05;
+  [55, 55.4, 82.4].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(); });
+  lp.connect(dg).connect(master);
+  const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+  streamFilter = ac.createBiquadFilter(); streamFilter.type = 'bandpass'; streamFilter.Q.value = 1.2; streamFilter.frequency.value = 900;
+  streamGain = ac.createGain(); streamGain.gain.value = 0;
+  src.connect(streamFilter).connect(streamGain); streamGain.connect(master); streamGain.connect(space); src.start();
+}
+function tone(freq, type, vol, dur, glideTo) {
+  if (!ac) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(master); g.connect(space); o.start(t); o.stop(t + dur + 0.05);
+}
+
+// ---------- tray, pull, reshape ----------
+let current = 0;
+const tray = document.getElementById('tray');
+KINDS.forEach((k, i) => {
+  const el = document.createElement('div');
+  el.className = 'slot'; el.style.setProperty('--c', MATTER[k].css);
+  el.innerHTML = '<i>' + (i + 1) + '</i><span></span>' + MATTER[k].name;
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); select(i); });
+  tray.appendChild(el);
+});
+function select(i) { current = (i + KINDS.length) % KINDS.length; [...tray.children].forEach((el, j) => el.classList.toggle('on', j === current)); }
+select(0);
+const pullIn = document.getElementById('pullIn');
+let pull = 0.6;
+pullIn.addEventListener('input', () => { pull = pullIn.value / 100; });
+pullIn.addEventListener('pointerdown', e => e.stopPropagation());
+
+let glitch = 0, block = 0, flash = 0, reshapeT = 35, undoForm = null, undoT = 0;
+const undoBtn = document.getElementById('undo');
+function reshape(to) {
+  undoForm = formIdx; undoT = 8; undoBtn.style.display = 'block';
+  formIdx = to != null ? to : (formIdx + 1 + Math.floor(Math.random() * (FORMS.length - 1))) % FORMS.length;
+  refreshForms();
+  glitch = 1; block = 1; flash = 1; reshapeT = rand(30, 45);
+  tone(1400, 'square', 0.05, 0.7, 50); [110, 130.8, 164.8].forEach((f, i) => setTimeout(() => tone(f, 'triangle', 0.07, 2), i * 70));
+}
+function undo() {
+  if (undoForm == null) return;
+  const f = undoForm; undoForm = null; undoT = 0; undoBtn.style.display = 'none';
+  formIdx = f; refreshForms(); glitch = 0.6; tone(260, 'triangle', 0.08, 0.35, 900);
+}
+undoBtn.addEventListener('click', undo);
+function clearAll() { for (let i = 0; i < N; i++) { state[i] = 0; P[i * 3 + 1] = -999; } live = 0; glitch = 0.8; }
+
+// ---------- input: hold to pour where you aim ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), aimPt = new THREE.Vector3(), camDir = new THREE.Vector3();
+const aim = { x: innerWidth / 2, y: innerHeight / 2 };
+let pouring = false, pourId = null, keyPour = false;
+const held = new Set();
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => {
+  initAudio();
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (pouring) { pouring = false; return; }          // second finger: let two-finger rotate take over
+  pouring = true; pourId = e.pointerId; aim.x = e.clientX; aim.y = e.clientY;
+});
+addEventListener('pointermove', e => { if (e.pointerId === pourId || e.pointerType === 'mouse') { aim.x = e.clientX; aim.y = e.clientY; } });
+const stop = e => { if (e.pointerId === pourId) { pouring = false; pourId = null; } };
+addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const hintEl = document.getElementById('hint');
+hintEl.addEventListener('pointerdown', e => { e.stopPropagation(); hintEl.classList.toggle('min'); });
+addEventListener('keydown', e => {
+  held.add(e.code); initAudio();
+  if (e.code === 'Space') { e.preventDefault(); keyPour = true; }
+  if (e.code === 'KeyQ') select(current - 1);
+  if (e.code === 'KeyE') select(current + 1);
+  const n = parseInt(e.key, 10); if (n >= 1 && n <= 5) select(n - 1);
+  if (e.code === 'BracketLeft') { pull = Math.max(0, pull - 0.1); pullIn.value = pull * 100; }
+  if (e.code === 'BracketRight') { pull = Math.min(1, pull + 0.1); pullIn.value = pull * 100; }
+  if (e.code === 'KeyX') reshape();
+  if (e.code === 'KeyZ') undo();
+  if (e.code === 'KeyC') clearAll();
+  if (e.code === 'KeyH') hintEl.classList.toggle('min');
+});
+addEventListener('keyup', e => { held.delete(e.code); if (e.code === 'Space') keyPour = false; });
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  crt.uniforms.uRes.value.set(innerWidth, innerHeight); pmat.uniforms.uScale.value = innerHeight * 0.5;
+});
+const sph = new THREE.Spherical(), off = new THREE.Vector3();
+function orbitBy(dt, dp) { off.copy(camera.position).sub(controls.target); sph.setFromVector3(off); sph.theta += dt; sph.phi = Math.min(Math.PI - 0.15, Math.max(0.15, sph.phi + dp)); camera.position.copy(controls.target).add(off.setFromSpherical(sph)); }
+
+// ---------- emit ----------
+const launch = new THREE.Vector3(), tmp = new THREE.Vector3();
+let emitAcc = 0;
+const RATE = 1400;   // particles per second
+function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) * 0.8; }
+function emit(n, time) {
+  ndc.set(aim.x / innerWidth * 2 - 1, -(aim.y / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  camera.getWorldDirection(camDir);
+  plane.setFromNormalAndCoplanarPoint(camDir, controls.target);
+  if (!ray.ray.intersectPlane(plane, aimPt)) return;
+  launch.set(0, -2.8, -2.2).applyMatrix4(camera.matrixWorld);
+  const m = MATTER[KINDS[current]], spread = 0.45;
+  for (let k = 0; k < n; k++) {
+    const i = head; head = (head + 1) % N; if (live < N) live++;
+    const o = i * 3;
+    S0[o] = launch.x + gauss() * 0.15; S0[o + 1] = launch.y + gauss() * 0.15; S0[o + 2] = launch.z + gauss() * 0.15;
+    LAND[o] = aimPt.x + gauss() * spread; LAND[o + 1] = aimPt.y + gauss() * spread; LAND[o + 2] = aimPt.z + gauss() * spread;
+    MID[o] = (S0[o] + LAND[o]) / 2 + gauss() * 0.6; MID[o + 1] = (S0[o + 1] + LAND[o + 1]) / 2 + 1.2 + gauss() * 0.4; MID[o + 2] = (S0[o + 2] + LAND[o + 2]) / 2 + gauss() * 0.6;
+    P[o] = S0[o]; P[o + 1] = S0[o + 1]; P[o + 2] = S0[o + 2];
+    const b = 0.5 * rand(0.6, 1.3);
+    COL[o] = m.rgb[0] * b; COL[o + 1] = m.rgb[1] * b; COL[o + 2] = m.rgb[2] * b;
+    SIZE[i] = rand(0.1, 0.24) * (current === 2 ? 1.4 : 1);
+    state[i] = 1; kindOf[i] = current; T[i] = 0; SPD[i] = 1 / rand(0.35, 0.6); BORN[i] = time;
+  }
+  geo.attributes.color.needsUpdate = true; geo.attributes.size.needsUpdate = true;
+}
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+
+  const k = c => held.has(c) ? 1 : 0;
+  const kx = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), ky = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
+  if (kx || ky) orbitBy(-kx * dt * 2, -ky * dt * 1.6);
+
+  const isPouring = pouring || keyPour;
+  controls.autoRotate = !isPouring;
+  if (isPouring) { emitAcc += RATE * dt; const n = Math.floor(emitAcc); emitAcc -= n; if (n) emit(n, time); }
+  if (streamGain) {
+    streamGain.gain.setTargetAtTime(isPouring ? 0.16 : 0, ac.currentTime, 0.05);
+    streamFilter.frequency.setTargetAtTime(MATTER[KINDS[current]].hz, ac.currentTime, 0.1);
+  }
+
+  const breathe = Math.sin(time * 2.5), flow = time * 0.8;
+  for (let i = 0; i < N; i++) {
+    const s = state[i]; if (!s) continue;
+    const o = i * 3;
+    if (s === 1) {
+      T[i] += dt * SPD[i];
+      if (T[i] >= 1) { T[i] = 1; state[i] = 2; BORN[i] = time; }
+      const t = T[i], a = 1 - t;
+      P[o] = a * a * S0[o] + 2 * a * t * MID[o] + t * t * LAND[o];
+      P[o + 1] = a * a * S0[o + 1] + 2 * a * t * MID[o + 1] + t * t * LAND[o + 1];
+      P[o + 2] = a * a * S0[o + 2] + 2 * a * t * MID[o + 2] + t * t * LAND[o + 2];
+      continue;
+    }
+    // settled: drift from where it landed toward the chamber's form, as far as the void pull allows
+    const kk = Math.min(1, (time - BORN[i]) / 3.5) * pull;
+    let tx = LAND[o] + (FORM[o] - LAND[o]) * kk, ty = LAND[o + 1] + (FORM[o + 1] - LAND[o + 1]) * kk, tz = LAND[o + 2] + (FORM[o + 2] - LAND[o + 2]) * kk;
+    switch (kindOf[i]) {
+      case 0: tx = Math.round(tx / 0.32) * 0.32; ty = Math.round(ty / 0.32) * 0.32; tz = Math.round(tz / 0.32) * 0.32; break;           // lattice: snaps to a grid
+      case 1: { const sp = 1 + 0.45 * (SEED[i * 2] > 0.75 ? SEED[i * 2 + 1] : 0); tx *= sp; ty *= sp; tz *= sp; break; }            // shard: spikes outward
+      case 2: { const b = 1 + 0.08 * Math.sin(time * 2.5 + ty); tx *= b; ty *= b; tz *= b; break; }                                  // pulse: breathes
+      case 3: tx += Math.sin(flow + ty * 1.3) * 0.4; tz += Math.cos(flow + tx * 1.3) * 0.4; ty += Math.sin(flow * 0.7 + tz) * 0.15; break;  // ribbon: flows
+      case 4: tx += (Math.random() - 0.5) * 0.12; ty += (Math.random() - 0.5) * 0.12; tz += (Math.random() - 0.5) * 0.12; break;       // static: jitters
+    }
+    const e = Math.min(1, dt * (kindOf[i] === 4 ? 12 : 2.2));
+    P[o] += (tx - P[o]) * e; P[o + 1] += (ty - P[o + 1]) * e; P[o + 2] += (tz - P[o + 2]) * e;
+  }
+  geo.attributes.position.needsUpdate = true;
+  document.getElementById('count').textContent = live.toLocaleString();
+
+  reshapeT -= dt; if (reshapeT <= 0 && live > 2000) reshape();
+  if (undoT > 0) { undoT -= dt; if (undoT <= 0) { undoForm = null; undoBtn.style.display = 'none'; } }
+
+  glitch = Math.max(0, glitch - dt * 1.5); block = Math.max(0, block - dt * 2.5); flash = Math.max(0, flash - dt * 2);
+  voidMat.uniforms.uTime.value = time; voidMat.uniforms.uPulse.value = flash * 0.6 + (isPouring ? 0.08 : 0);
+  crt.uniforms.uTime.value = time; crt.uniforms.uGlitch.value = glitch + (isPouring ? 0.05 : 0); crt.uniforms.uBlock.value = block;
+  controls.update();
+  composer.render();
+});
+window.__v2 = { reshape, clearAll, get live() { return live; }, pour: (on) => { keyPour = on; } };
+</script>
+</body>
+</html>
