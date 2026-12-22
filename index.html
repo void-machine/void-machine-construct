@@ -102,6 +102,61 @@
   #muzzle { position: fixed; left: 50%; bottom: -120px; width: 420px; height: 240px; margin-left: -210px; pointer-events: none;
             border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, var(--c, #7ff9ff), transparent); mix-blend-mode: screen; }
   @media (max-width: 620px) { #tray .slot { width: 44px; height: 46px; font-size: 6px; } .trow > b { display: none; } #modeLbl { bottom: 170px; } #hint { bottom: auto; top: 70px; font-size: 9px; } }
+  /* ---- tidy UI: quiet corners, a slim icon dock, one tray row ---- */
+  #title { font-size: 9px; opacity: 0.85; } #title b { font-size: 15px; }
+  #count { font-size: 9px; } #count b { font-size: 20px; }
+  #dock { right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+  .dockbtn { position: relative !important; top: auto !important; right: auto !important; left: auto !important; transform: none !important;
+             display: flex !important; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0 !important; border-radius: 50%;
+             font: inherit; font-size: 16px !important; letter-spacing: 0 !important; cursor: pointer; color: #e9d8ff !important;
+             background: rgba(12,0,26,0.6) !important; border: 1px solid rgba(199,155,255,0.45) !important; box-shadow: 0 0 10px rgba(176,77,255,0.25) !important; }
+  .dockbtn:hover { border-color: #fff !important; box-shadow: 0 0 16px rgba(176,77,255,0.7) !important; }
+  .dockbtn::after { content: attr(data-tip); position: absolute; right: 50px; white-space: nowrap; font-size: 10px; letter-spacing: 0.15em; padding: 4px 8px;
+             color: #e9d8ff; background: rgba(10,0,22,0.9); border: 1px solid rgba(199,155,255,0.35); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+  .dockbtn:hover::after { opacity: 1; }
+  .dockbtn.off { opacity: 0.3; }
+  #vshift.dockbtn { border-color: #c79bff !important; color: #fff !important; }
+  #animate.dockbtn.on { color: #05010a !important; background: #7dffa8 !important; border-color: #7dffa8 !important; }
+  #hint { top: 62px; }
+  #hint.min { display: none; }
+  .v2link { display: block; margin-top: 10px; color: #c79bff; font-size: 10px; text-decoration: none; letter-spacing: 0.12em; }
+  #tray { gap: 4px; bottom: 14px; }
+  .tabs { display: flex; justify-content: center; gap: 2px; }
+  .tabs button { font: inherit; font-size: 9px; letter-spacing: 0.22em; color: rgba(233,216,255,0.5); background: transparent; border: none;
+                 border-bottom: 1px solid transparent; padding: 3px 10px; cursor: pointer; }
+  .tabs button.on { color: #fff; border-bottom-color: #c79bff; }
+  .trayline { display: flex; gap: 6px; align-items: center; justify-content: center; }
+  .trow.hide { display: none; }
+  .trow > b { display: none; }
+  #tray .slot { width: 52px; height: 48px; }
+  #tray .slot.erase { margin-left: 10px; }
+  #modeLbl { bottom: 94px !important; border: none !important; background: none !important; font-size: 9px !important; opacity: 0.8; }
+  @media (max-width: 620px) { #tray .slot { width: 44px; height: 44px; } #dock { gap: 8px; right: 8px; } .dockbtn { width: 36px; height: 36px; } #modeLbl { bottom: 84px !important; } }
+  /* ---- polish: CRT keys and pop-out menus ---- */
+  .dockbtn { width: 44px !important; height: 44px !important; border-radius: 11px !important;
+             background: repeating-linear-gradient(0deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(48,14,82,0.8), rgba(12,0,26,0.85)) !important;
+             box-shadow: 0 0 12px rgba(176,77,255,0.28), inset 0 0 10px rgba(176,77,255,0.18) !important; }
+  .dockbtn svg { width: 20px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px currentColor); }
+  .dockbtn.open { border-color: #fff !important; box-shadow: 0 0 18px rgba(176,77,255,0.8), inset 0 0 12px rgba(176,77,255,0.35) !important; }
+  .dockbtn.open::after { opacity: 0 !important; }
+  #palette.dockbtn::before { content: ""; position: absolute; right: 5px; bottom: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--dot, transparent); box-shadow: 0 0 6px var(--dot, transparent); }
+  .flyout { position: absolute; right: 56px; display: none; flex-direction: column; gap: 2px; padding: 8px; min-width: 150px; pointer-events: auto;
+            background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px), rgba(10,0,22,0.94);
+            border: 1px solid rgba(199,155,255,0.5); border-radius: 10px; box-shadow: 0 0 22px rgba(176,77,255,0.35); }
+  .flyout.open { display: flex; }
+  .flyout h4 { margin: 4px 4px 2px; font-size: 8px; letter-spacing: 0.28em; color: #c79bff; font-weight: normal; }
+  .flyout > button { font: inherit; font-size: 10px; letter-spacing: 0.18em; color: #e9d8ff; background: transparent; border: 1px solid transparent; border-radius: 6px;
+                     padding: 7px 10px; text-align: left; cursor: pointer; white-space: nowrap; }
+  .flyout > button:hover, .flyout > button.on { border-color: rgba(199,155,255,0.6); color: #fff; background: rgba(176,77,255,0.12); }
+  .swatches { display: grid; grid-template-columns: repeat(7, 22px); gap: 6px; padding: 4px; }
+  .swatches button { width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer; background: var(--c); border: 2px solid rgba(0,0,0,0.4); box-shadow: 0 0 8px var(--c); }
+  .swatches button.on { border-color: #fff; }
+  .swatches button.mat { background: conic-gradient(#7ff9ff, #ff6be6, #ffc36b, #7dffa8, #7ff9ff); }
+  .tabs button { font-size: 11px !important; padding: 7px 16px !important; min-height: 30px; }
+  #tray .slot { width: 58px !important; height: 52px !important; font-size: 8.5px !important; letter-spacing: 0.03em; }
+  #tray .slot svg { width: 26px !important; height: 26px !important; }
+  #tray .slot.on { color: #fff; }
+  @media (max-width: 620px) { #tray .slot { width: 46px !important; height: 46px !important; font-size: 7px !important; } .tabs button { padding: 8px 10px !important; } }
 </style>
 </head>
 <body>
@@ -123,7 +178,7 @@
   <tr><td>ANIMATE</td><td><span class="desk">N · </span>button · it dances while you keep building · Shift + fire (pad LT) to conduct</td></tr>
   <tr><td>PALETTE</td><td><span class="desk">P · </span>button · neon, ink, dusk, pastel, mono, ember, ocean, acid</td></tr>
   <tr class="desk"><td>GLOW</td><td>G · high / medium / low</td></tr>
-  <tr class="desk"><td>PAD</td><td>L-stick orbit · R-stick aim · RT fire<br>LB/RB ammo · X void shift · Y undo · Start seal</td></tr>
+  <tr class="desk"><td>PAD</td><td>L-stick orbit · R-stick aim · RT fire<br>LB/RB ammo · D-pad ◀▶ tabs · X void shift · Y undo · Start seal</td></tr>
   <tr><td>HIDE</td><td class="desk">H</td><td class="touch">tap here</td></tr>
 </table><span class="tip">CONTROLS · H</span></div>
 <div id="muzzle"></div><div id="reticle"></div>
@@ -316,7 +371,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 // A piece = outer group (cell position, flight spin, scale) + body (shape, oriented to the face it hit) + hit box.
 function makePiece(kind, normal = UP, echo = false, own = false) {
-  const rgb = kind === 'core' ? CORE_RGB : kind === 'gift' ? GIFT_RGB : kind === 'hub' ? nextHubRGB : (echo && !own) ? ECHO_RGB : MATERIALS[kind].rgb;
+  const rgb = kind === 'core' ? CORE_RGB : kind === 'gift' ? GIFT_RGB : kind === 'hub' ? nextHubRGB : (echo && !own) ? ECHO_RGB : (!echo && shotColor) ? shotColor : MATERIALS[kind].rgb;
   const g = new THREE.Group(), body = new THREE.Group();
   body.quaternion.setFromUnitVectors(UP, normal);
   const u = { kind, echo, rgb, body, mats: [], punch: 0, grow: 1, breathe: 0, phase: 0, jitter: 0, stretch: 1, stretchTo: 1, normal: normal.clone(), moveT: 1 };
@@ -1164,9 +1219,9 @@ function setPalette(i) {
   paletteIdx = (i + PALETTES.length) % PALETTES.length;
   const p = PALETTES[paletteIdx], u = crt.uniforms;
   u.uSat.value = p.sat; u.uMap.value = p.map; u.uLift.value = p.lift; u.uTintA.value.set(...p.a); u.uTintB.value.set(...p.b);
-  paletteBtn.textContent = '◐ ' + p.name + ' · P';
+  if (typeof refreshPaletteMenu === 'function') refreshPaletteMenu();
 }
-paletteBtn.addEventListener('pointerdown', e => { e.stopPropagation(); setPalette(paletteIdx + 1); });
+paletteBtn.addEventListener('pointerdown', e => { e.stopPropagation(); toggleFlyout('palette'); });
 document.getElementById('vshift').addEventListener('pointerdown', e => { e.stopPropagation(); initAudio(); triggerShift(); });
 const hintEl = document.getElementById('hint');
 hintEl.addEventListener('pointerdown', e => { e.stopPropagation(); hintEl.classList.toggle('min'); });
@@ -1270,7 +1325,7 @@ function updateFeelings(dt, time) {
   // shifts
   // shifts only happen when you press VOID SHIFT (V)
   if (shift.charging) { shift.charge = Math.min(1, shift.charge + dt / 1.6); if (shift.charge >= 1 && flights.length === 0) { shift.charging = false; doShift(); } }
-  undoBtn.style.display = history.length && !revealing ? 'block' : 'none';
+  undoBtn.classList.toggle('off', !history.length);
 
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i];
@@ -1323,7 +1378,7 @@ const X1 = new THREE.Vector3(1, 0, 0);
 const modeEl = document.getElementById('modeLbl');
 function setTinker(on) {
   tinker.on = on;
-  modeEl.innerHTML = on ? 'ROD ' + tinker.len + ' <span>[ ]</span>' : 'BLOCK';
+  modeEl.innerHTML = on ? 'ROD LENGTH ' + tinker.len + ' <span>[ ]</span>' : '';
   modeEl.classList.toggle('on', on);
 }
 const rodBetween = (a, b) => rods.some(r => (r.a === a && r.b === b) || (r.a === b && r.b === a));
@@ -1422,7 +1477,7 @@ function buildRod(r) {
 }
 function addRod(a, b, kind, machine = false) {
   if (!a || !b || a === b || rodBetween(a, b)) return null;
-  const r = { a, b, kind, rgb: machine ? mixRGB(a.userData.rgb, b.userData.rgb) : MATERIALS[kind].rgb, bend: new THREE.Vector3(), t: 0 };
+  const r = { a, b, kind, rgb: machine ? mixRGB(a.userData.rgb, b.userData.rgb) : (shotColor || MATERIALS[kind].rgb), bend: new THREE.Vector3(), t: 0 };
   rods.push(r); buildRod(r);
   return r;
 }
@@ -1567,9 +1622,17 @@ function eraseAt(x, y) {
   ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects(hitMeshes, false)[0];
+  const vHit = ray.intersectObjects(voids.map(g => g.children[0]), false)[0];   // void orbs
+  if (vHit && (!hit || vHit.distance < hit.distance)) {
+    const g = vHit.object.parent;
+    pushHistory(); history[history.length - 1].revert = () => { construct.add(g); voids.push(g); };
+    construct.remove(g); voids.splice(voids.indexOf(g), 1);
+    spark(g.position, [1.2, 0.4, 2.2], 40, 2.5, 0.7, 0.35); if (ac) tone(90, 'sine', 0.12, 0.6, 400); kick = 0.5;
+    return true;
+  }
   const stroke = nearestStroke();   // rods and ribbon arcs: anywhere along them, with a generous margin
   if (stroke && (!hit || stroke.t < hit.distance - 0.1)) return eraseStroke(stroke);
-  if (!hit) return false;
+  if (!hit) return eraseParticles();
   const p = hit.object.parent, u = p.userData;
   if (!u || u.kind === 'core') return false;
   pushHistory();
@@ -1613,6 +1676,20 @@ function eraseStroke(st) {
   buzz(14, 0.3, 0.4); glitch = Math.max(glitch, 0.18); kick = 0.6;
   return true;
 }
+function eraseParticles() {    // floating particles near the eraser's line
+  const gone = [], pt = new THREE.Vector3();
+  for (let i = 0; i < PN; i++) {
+    if (ptState[i] !== 2) continue;
+    pt.set(ptPos[i * 3], ptPos[i * 3 + 1], ptPos[i * 3 + 2]);
+    if (ray.ray.distanceSqToPoint(pt) < 0.7 * 0.7) gone.push(i);
+  }
+  if (!gone.length) return false;
+  pushHistory(); history[history.length - 1].revert = () => { for (const i of gone) ptState[i] = 2; };
+  for (const i of gone) { ptState[i] = 0; ptPos[i * 3 + 1] = -9999; }
+  const i0 = gone[0]; spark(new THREE.Vector3(ptLand[i0 * 3], ptLand[i0 * 3 + 1], ptLand[i0 * 3 + 2]), [1.6, 1.2, 2.2], 20, 1.5, 0.5, 0.3);
+  if (ac) noise(0.2, 0.06, 2000, 600, 3);
+  return true;
+}
 function updateDying(dt) {
   for (let i = dying.length - 1; i >= 0; i--) {
     const d = dying[i];
@@ -1628,16 +1705,16 @@ function updateDying(dt) {
 // It picks a motion and drifts to a new one every so often. Holding fire pulls the motion's centre
 // toward where you aim and turns up the energy. Not physics: everything springs back when you stop.
 const MOTIONS = ['BREATHE', 'SWAY', 'RIPPLE', 'DANCE'];
-const anim = { on: false, w: [0, 0, 0, 0], cur: 0, next: 9, origin: new THREE.Vector3(), energy: 1, rodI: 0, hidden: [] };
+const anim = { lock: -1, on: false, w: [0, 0, 0, 0], cur: 0, next: 9, origin: new THREE.Vector3(), energy: 1, rodI: 0, hidden: [] };
 const animBtn = document.getElementById('animate'), animTmp = new THREE.Vector3();
 let animY0 = 0;
 const conductHeld = () => held.has('ShiftLeft') || held.has('ShiftRight') || !!(lastPad && lastPad.buttons[6] && lastPad.buttons[6].value > 0.3);
-function updateAnimLabel() { animBtn.textContent = anim.on ? '■ ' + MOTIONS[anim.cur] + ' · N' : '▶ ANIMATE · N'; animBtn.classList.toggle('on', anim.on); }
+function updateAnimLabel() { animBtn.innerHTML = anim.on ? ICONS.stop : ICONS.play; if (typeof refreshAnimMenu === 'function') refreshAnimMenu(); animBtn.dataset.tip = anim.on ? MOTIONS[anim.cur] + ' · N TO STOP' : 'ANIMATE · N'; animBtn.classList.toggle('on', anim.on); }
 function setAnimate(on) {
   if (on === anim.on || revealing) return;
   anim.on = on;
   if (on) {
-    anim.cur = Math.floor(Math.random() * MOTIONS.length); anim.w = [0, 0, 0, 0]; anim.next = rand(7, 12);
+    anim.cur = anim.lock >= 0 ? anim.lock : Math.floor(Math.random() * MOTIONS.length); anim.w = [0, 0, 0, 0]; anim.next = rand(7, 12);
     anim.origin.copy(controls.target); anim.energy = 1;
     clearSeams();
     anim.hidden = ribbonMeshes.filter(m => m.visible); anim.hidden.forEach(m => { m.visible = false; });
@@ -1650,7 +1727,7 @@ function setAnimate(on) {
   }
   updateAnimLabel();
 }
-animBtn.addEventListener('pointerdown', e => { e.stopPropagation(); initAudio(); setAnimate(!anim.on); });
+animBtn.addEventListener('pointerdown', e => { e.stopPropagation(); initAudio(); toggleFlyout('animate'); });
 function animOffset(u, time, out) {
   const b = u.cell, o = anim.origin, E = anim.energy, w = anim.w;
   const dx = b.x - o.x, dy = b.y - o.y, dz = b.z - o.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz) + 0.001;
@@ -1664,7 +1741,8 @@ function animOffset(u, time, out) {
 function updateAnimate(dt, time) {
   if (!anim.on) return;
   anim.next -= dt;
-  if (anim.next <= 0) { let n = anim.cur; while (n === anim.cur) n = Math.floor(Math.random() * MOTIONS.length); anim.cur = n; anim.next = rand(7, 12); updateAnimLabel(); }
+  if (anim.lock >= 0) { if (anim.cur !== anim.lock) { anim.cur = anim.lock; updateAnimLabel(); } anim.next = 99; }
+  else if (anim.next <= 0) { let n = anim.cur; while (n === anim.cur) n = Math.floor(Math.random() * MOTIONS.length); anim.cur = n; anim.next = rand(7, 12); updateAnimLabel(); }
   for (let i = 0; i < MOTIONS.length; i++) anim.w[i] += ((i === anim.cur ? 1 : 0) - anim.w[i]) * Math.min(1, dt * 0.8);
   const conducting = (gun.active || keyFire || (pad.used && pad.firing)) && conductHeld();
   if (conducting) {
@@ -1689,7 +1767,7 @@ function amPoint(x, y, out) {
   return ray.ray.intersectPlane(freePlane, out) ? out : null;
 }
 const amP = new THREE.Vector3();
-function amColor() { return MATERIALS[pick(KINDS)].rgb; }
+function amColor() { return shotColor || MATERIALS[pick(KINDS)].rgb; }
 
 // particles: they stream in, then keep floating in slow orbits around where they landed
 const PN = 9000;
@@ -1779,14 +1857,14 @@ function amEffect(x, y) {
   return true;
 }
 function amTap(x, y) {
-  if (antimatter === 'particles') { startParticleBatch(); if (amPoint(x, y, amP)) emitParticles(40, amP, MATERIALS[current].rgb); }
+  if (antimatter === 'particles') { startParticleBatch(); if (amPoint(x, y, amP)) emitParticles(40, amP, shotColor || MATERIALS[current].rgb); }
   else if (amEffect(x, y)) gun.cool = 0.3;
 }
 function amHold(aim, dt) {
   if (antimatter === 'particles') {
     if (!am.batch) startParticleBatch();
     ptAcc += 900 * dt; const n = Math.floor(ptAcc); ptAcc -= n;
-    if (n && amPoint(aim.x, aim.y, amP)) emitParticles(n, amP, MATERIALS[current].rgb);
+    if (n && amPoint(aim.x, aim.y, amP)) emitParticles(n, amP, shotColor || MATERIALS[current].rgb);
     muzzle.style.setProperty('--c', AM_MODES.particles.css); muzzleFlash = Math.max(muzzleFlash, 0.5);
   } else if (gun.cool <= 0 && amEffect(aim.x, aim.y)) gun.cool = 0.28;
 }
@@ -1832,7 +1910,7 @@ function fire(target) {
   lastShotAt = performance.now();
   let kind = current;
   if (feel.bond < -0.3 && chance(-feel.bond * 0.45)) { kind = pick(BLOCK_KINDS.filter(k => k !== current)); block = Math.max(block, 0.5); }
-  if (target.tinker) nextHubRGB = MATERIALS[current].rgb;
+  if (target.tinker) nextHubRGB = shotColor || MATERIALS[current].rgb;
   const piece = target.tinker ? makePiece('hub', UP) : makePiece(kind, target.normal);
   cells.set(key(target.cell), piece);
   const start = new THREE.Vector3(0, -2.2, -3).applyMatrix4(camera.matrixWorld);
@@ -1894,7 +1972,7 @@ function seal() {
   stats.innerHTML = run.yours + ' YOURS · ' + run.its + ' ITS · NATURE ' + MOODS[run.mood].name;
   stats.style.opacity = 0; again.style.opacity = 0;
   document.getElementById('end').style.display = 'flex';
-  for (const id of ['hint', 'sealbtn', 'undo']) document.getElementById(id).style.display = 'none';
+  for (const id of ['hint', 'dock']) document.getElementById(id).style.display = 'none';
   for (const el of tray.querySelectorAll('.slot')) el.classList.remove('wanted');
   tray.style.display = 'none';
   controls.autoRotateSpeed = 4;
@@ -1931,7 +2009,7 @@ function reset() {
   const c0 = new THREE.Vector3();
   cells.set(key(c0), core); place(core, c0);
   document.getElementById('end').style.display = 'none';
-  for (const id of ['hint', 'sealbtn']) document.getElementById(id).style.display = '';
+  for (const id of ['hint', 'dock']) document.getElementById(id).style.display = '';
   history.length = 0; lastShotAt = performance.now(); lastShiftAt = 0;
   if (anim.on) { anim.on = false; anim.hidden = []; updateAnimLabel(); }
   tray.style.display = '';
@@ -1943,6 +2021,7 @@ document.getElementById('sealbtn').addEventListener('click', () => { if (!ended(
 // ---------- tray ----------
 // tray: a row of blocks and a row of connectors (+ the eraser)
 const rows = {};
+const lastInRow = { blocks: 'lattice', connectors: 'pulse', antimatter: 'am-particles' };   // each tab remembers its last tool
 for (const [id, label] of [['blocks', 'BLOCKS'], ['connectors', 'CONNECTORS'], ['antimatter', 'ANTIMATTER']]) {
   const r = document.createElement('div'); r.className = 'trow'; r.innerHTML = '<b>' + label + '</b>';
   tray.appendChild(r); rows[id] = r;
@@ -1950,7 +2029,7 @@ for (const [id, label] of [['blocks', 'BLOCKS'], ['connectors', 'CONNECTORS'], [
 KINDS.forEach((k, i) => {
   const m = MATERIALS[k], el = document.createElement('div');
   el.className = 'slot' + (ROD_AMMO.has(k) ? ' rod' : ''); el.dataset.kind = k; el.style.setProperty('--c', m.css);
-  el.innerHTML = '<i>' + ((i + 1) % 10) + '</i><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke-width="1.5"><path d="' + m.icon + '"/></svg>' + m.name;
+  el.innerHTML = '<i>' + ((i + 1) % 10) + '</i><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + m.icon + '"/></svg>' + m.name;
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); select(k); });
   (ROD_AMMO.has(k) ? rows.connectors : rows.blocks).appendChild(el);
 });
@@ -1962,7 +2041,7 @@ KINDS.forEach((k, i) => {
   rows.connectors.appendChild(el);
 }
 const AM_MODES = {
-  particles: { name: 'PARTICLES', css: '#d9a6ff', icon: 'M6 20 h1 M10 12 h1 M14 22 h1 M18 9 h1 M22 17 h1 M25 11 h1 M9 25 h1 M20 25 h1' },
+  particles: { name: 'PARTICLE', css: '#d9a6ff', icon: 'M9 8 h0.1 M16 6 h0.1 M22 10 h0.1 M12 14 h0.1 M19 16 h0.1 M8 21 h0.1 M15 22 h0.1 M23 21 h0.1' },
   splash:    { name: 'SPLASH',    css: '#ff8ad8', icon: 'M15 6 C18 12 23 13 22 19 A7 7 0 0 1 8 19 C7 13 12 12 15 6 Z M5 8 h1 M25 7 h1 M26 24 h1' },
   void:      { name: 'VOID',      css: '#9d7bff', icon: 'M15 9 A6 6 0 1 0 15.01 9 M3 17 Q15 9 27 13' },
   warp:      { name: 'WARP',      css: '#7bf0ff', icon: 'M5 15 C9 5 13 25 17 15 S25 5 27 15 M5 21 C9 11 13 31 17 21' },
@@ -1970,22 +2049,22 @@ const AM_MODES = {
 for (const [k, m] of Object.entries(AM_MODES)) {
   const el = document.createElement('div');
   el.className = 'slot am'; el.dataset.kind = 'am-' + k; el.style.setProperty('--c', m.css);
-  el.innerHTML = '<i>B</i><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke-width="1.5"><path d="' + m.icon + '"/></svg>' + m.name;
+  el.innerHTML = '<i>B</i><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + m.icon + '"/></svg>' + m.name;
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); select('am-' + k); });
   rows.antimatter.appendChild(el);
 }
 function select(k) {
   if (k.startsWith('am-')) {
-    antimatter = am.last = k.slice(3); erasing = false;
+    antimatter = am.last = k.slice(3); erasing = false; lastInRow.antimatter = k;
     for (const el of tray.querySelectorAll('.slot')) el.classList.toggle('on', el.dataset.kind === k);
-    modeEl.innerHTML = 'ANTIMATTER · ' + AM_MODES[antimatter].name; modeEl.classList.add('on'); ghostTarget = null;
+    modeEl.innerHTML = ''; modeEl.classList.remove('on'); ghostTarget = null; showRow('antimatter');
     return;
   }
   antimatter = null;
   if (k === 'erase') {
     erasing = true;
     for (const el of tray.querySelectorAll('.slot')) el.classList.toggle('on', el.dataset.kind === 'erase');
-    modeEl.innerHTML = 'ERASE'; modeEl.classList.remove('on'); ghostTarget = null;
+    modeEl.innerHTML = ''; modeEl.classList.remove('on'); ghostTarget = null;
     return;
   }
   erasing = false;
@@ -1994,6 +2073,8 @@ function select(k) {
   ghost.material.color.copy(hot(MATERIALS[k].rgb, 0.8));
   document.getElementById('reticle').style.setProperty('--c', MATERIALS[k].css);
   setTinker(ROD_AMMO.has(k));
+  lastInRow[ROD_AMMO.has(k) ? 'connectors' : 'blocks'] = k;
+  showRow(ROD_AMMO.has(k) ? 'connectors' : 'blocks');
 }
 select('lattice');
 
@@ -2151,8 +2232,10 @@ function pollPad(dt) {
     pad.x = Math.min(innerWidth, Math.max(0, pad.x + rx * dt * 900));
     pad.y = Math.min(innerHeight, Math.max(0, pad.y + ry * dt * 900));
     reticle.style.transform = `translate(${pad.x}px, ${pad.y}px)`;
-    if (tap(4) || tap(14)) cycle(-1);
-    if (tap(5) || tap(15)) cycle(1);
+    if (tap(4)) rowCycle(-1);
+    if (tap(5)) rowCycle(1);
+    if (tap(14)) tabCycle(-1);
+    if (tap(15)) tabCycle(1);
     if (tap(3)) undoShift();
     if (tap(2) && !ended()) triggerShift();
     if (tap(8) && !ended()) setAnimate(!anim.on);
@@ -2199,6 +2282,100 @@ function updateShooting(dt) {
   }
   muzzleFlash = Math.max(0, muzzleFlash - dt * 9);
   muzzle.style.opacity = muzzleFlash * 0.3;
+}
+
+// ---------- icons, pop-out menus, shot colour ----------
+const svgI = d => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
+const ICONS = {
+  shift: svgI('M12 3 L21 12 L12 21 L3 12 Z M12 8.5 L15.5 12 L12 15.5 L8.5 12 Z'),
+  play: svgI('M8.5 5.5 L18.5 12 L8.5 18.5 Z'),
+  stop: svgI('M7.5 7.5 H16.5 V16.5 H7.5 Z'),
+  palette: svgI('M12 3.5 A8.5 8.5 0 1 0 12 20.5 C13.4 20.5 13.6 19.2 12.9 18.3 C12.2 17.4 12.6 16 14 16 H16.5 A4 4 0 0 0 20.5 12 A8.5 8 0 0 0 12 3.5 Z M7.5 11 h0.1 M10 7.2 h0.1 M14.5 7.2 h0.1'),
+  undo: svgI('M8.5 8.5 H4.5 V4.5 M4.8 8.2 A7.8 7.8 0 1 1 4.6 14.5'),
+  seal: svgI('M5 12.5 L10 17.5 L19 6.5'),
+  help: svgI('M9.2 9.2 A2.9 2.9 0 1 1 13.4 11.8 C12.4 12.4 12 13 12 14.3 M12 17.8 v0.1'),
+};
+const SHOT_COLORS = [['#ffffff', [2.4, 2.4, 2.4]], ['#ff4d5e', [2.6, 0.45, 0.6]], ['#ff9a3d', [2.6, 1.2, 0.35]], ['#ffe14d', [2.5, 2.1, 0.4]], ['#a6ff4d', [1.4, 2.5, 0.4]], ['#3dff8a', [0.4, 2.5, 1.0]],
+                     ['#3dfff0', [0.4, 2.4, 2.4]], ['#4dbaff', [0.5, 1.6, 2.6]], ['#5b6bff', [0.7, 0.8, 2.7]], ['#a64dff', [1.6, 0.6, 2.7]], ['#ff4df0', [2.5, 0.5, 2.3]], ['#ff9ad6', [2.6, 1.3, 2.0]]];
+let shotColor = null;
+const flyouts = {};
+function toggleFlyout(id) {
+  const f = flyouts[id], open = !f.classList.contains('open');
+  for (const k in flyouts) { flyouts[k].classList.remove('open'); document.getElementById(k).classList.remove('open'); }
+  if (open) { f.classList.add('open'); document.getElementById(id).classList.add('open'); f.style.top = document.getElementById(id).offsetTop + 'px'; }
+}
+function closeFlyouts() { for (const k in flyouts) { flyouts[k].classList.remove('open'); document.getElementById(k).classList.remove('open'); } }
+function refreshAnimMenu() {
+  const f = flyouts.animate; if (!f) return;
+  for (const b of f.querySelectorAll('button')) b.classList.toggle('on', anim.on && (+b.dataset.m === anim.lock || (b.dataset.m === '-1' && anim.lock < 0)));
+}
+function refreshPaletteMenu() {
+  const f = flyouts.palette; if (!f) return;
+  for (const b of f.querySelectorAll('[data-p]')) b.classList.toggle('on', +b.dataset.p === paletteIdx);
+  for (const b of f.querySelectorAll('.swatches button')) b.classList.toggle('on', (b.dataset.s === 'mat' && !shotColor) || (shotColor && SHOT_COLORS[+b.dataset.s] && SHOT_COLORS[+b.dataset.s][1] === shotColor));
+  paletteBtn.style.setProperty('--dot', shotColor ? SHOT_COLORS.find(c => c[1] === shotColor)[0] : 'transparent');
+}
+function buildFlyouts(dock) {
+  const a = document.createElement('div'); a.className = 'flyout';
+  a.innerHTML = '<h4>ANIMATE</h4>' + ['AUTO · IT CHOOSES', 'BREATHE', 'SWAY', 'RIPPLE', 'DANCE'].map((n, i) => '<button data-m="' + (i - 1) + '">' + n + '</button>').join('') + '<button data-m="stop">■ STOP</button>';
+  a.addEventListener('pointerdown', e => {
+    e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.m === 'stop') { setAnimate(false); closeFlyouts(); return; }
+    anim.lock = +b.dataset.m;
+    if (!anim.on) setAnimate(true); else { if (anim.lock >= 0) anim.cur = anim.lock; updateAnimLabel(); }
+    closeFlyouts();
+  });
+  const p = document.createElement('div'); p.className = 'flyout';
+  p.innerHTML = '<h4>SHOT COLOUR</h4><div class="swatches"><button class="mat" data-s="mat" title="each material\'s own colour"></button>' +
+    SHOT_COLORS.map((c, i) => '<button data-s="' + i + '" style="--c:' + c[0] + '"></button>').join('') + '</div><h4>PALETTE</h4>' +
+    PALETTES.map((pl, i) => '<button data-p="' + i + '">' + pl.name + '</button>').join('');
+  p.addEventListener('pointerdown', e => {
+    e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.p != null) setPalette(+b.dataset.p);
+    if (b.dataset.s != null) { shotColor = b.dataset.s === 'mat' ? null : SHOT_COLORS[+b.dataset.s][1]; refreshPaletteMenu(); }
+  });
+  dock.append(a, p); flyouts.animate = a; flyouts.palette = p;
+  refreshAnimMenu(); refreshPaletteMenu();
+}
+addEventListener('pointerdown', e => { if (!e.target.closest || (!e.target.closest('.flyout') && !e.target.closest('.dockbtn'))) closeFlyouts(); });
+function rowOf(k) { return k.startsWith('am-') ? 'antimatter' : k === 'erase' ? 'connectors' : ROD_AMMO.has(k) ? 'connectors' : 'blocks'; }
+function rowCycle(d) {   // pad: step through the tools in the current row
+  const row = erasing ? 'connectors' : antimatter ? 'antimatter' : rowOf(current);
+  const list = row === 'blocks' ? BLOCK_KINDS : row === 'connectors' ? [...CONNECTOR_KINDS, 'erase'] : Object.keys(AM_MODES).map(k => 'am-' + k);
+  const cur = erasing ? 'erase' : antimatter ? 'am-' + antimatter : current;
+  select(list[(list.indexOf(cur) + d + list.length) % list.length]); buzz(8, 0, 0.2);
+}
+function tabCycle(d) {   // pad: switch tabs
+  const order = ['blocks', 'connectors', 'antimatter'], row = erasing ? 'connectors' : antimatter ? 'antimatter' : rowOf(current);
+  select(lastInRow[order[(order.indexOf(row) + d + 3) % 3]]); buzz(10, 0, 0.3);
+}
+
+// ---------- tidy UI: a slim icon dock on the right, one tray row at a time ----------
+function showRow(id) {
+  for (const k in rows) rows[k].classList.toggle('hide', k !== id);
+  for (const t of tray.querySelectorAll('.tabs button')) t.classList.toggle('on', t.dataset.row === id);
+}
+{
+  const dock = document.createElement('div'); dock.id = 'dock'; dock.className = 'hud'; document.body.appendChild(dock);
+  for (const [id, icon, tip] of [['vshift', 'shift', 'VOID SHIFT · V'], ['animate', 'play', 'ANIMATE'], ['palette', 'palette', 'COLOUR & PALETTE'], ['undo', 'undo', 'UNDO · Z'], ['sealbtn', 'seal', 'SEAL IT · ENTER']]) {
+    const b = document.getElementById(id); b.classList.add('dockbtn'); b.innerHTML = ICONS[icon]; b.dataset.tip = tip; dock.appendChild(b);
+  }
+  const help = document.createElement('button'); help.className = 'dockbtn'; help.innerHTML = ICONS.help; help.dataset.tip = 'CONTROLS · H'; dock.appendChild(help);
+  buildFlyouts(dock);
+  help.addEventListener('pointerdown', e => { e.stopPropagation(); hintEl.classList.toggle('min'); });
+  const v2 = document.querySelector('a[href="v2.html"]');
+  if (v2) { v2.removeAttribute('style'); v2.className = 'v2link'; v2.textContent = 'TRY V2 · THE ANTIMATTER EXPERIMENT →'; hintEl.appendChild(v2); }
+  const tabs = document.createElement('div'); tabs.className = 'tabs';
+  for (const [id, label] of [['blocks', 'BLOCKS'], ['connectors', 'CONNECTORS'], ['antimatter', 'ANTIMATTER']]) {
+    const t = document.createElement('button'); t.dataset.row = id; t.textContent = label;
+    t.addEventListener('pointerdown', e => { e.stopPropagation(); select(lastInRow[id]); });   // a tab loads that row's tool, not just the view
+    tabs.appendChild(t);
+  }
+  const line = document.createElement('div'); line.className = 'trayline';
+  for (const id of ['blocks', 'connectors', 'antimatter']) line.appendChild(rows[id]);
+  line.appendChild(line.querySelector('.slot.erase'));   // the rows now live in line, so look there
+  tray.append(tabs, line);
+  showRow('blocks');
 }
 
 // ---------- loop ----------
@@ -2307,7 +2484,7 @@ renderer.setAnimationLoop(() => {
 });
 
 // debug hook for testing in the console
-window.__vm = { run, history, select, eraseAt, rods, ghostRun, feel, shift, triggerShift, undoShift, camera, fireAt: fire, fire: (k) => { const s = pick(freeSockets()); if (k) select(k); fire(s); } };
+window.__vm = { run, history, select, eraseAt, rods, voids, ghostRun, feel, shift, triggerShift, undoShift, camera, fireAt: fire, fire: (k) => { const s = pick(freeSockets()); if (k) select(k); fire(s); } };
 </script>
 </body>
 </html>
