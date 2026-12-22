@@ -205,6 +205,7 @@ controls.autoRotate = true;
 controls.autoRotateSpeed = 0.6;
 controls.enablePan = false;
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };   // one finger fires; two fingers pinch to zoom and turn
 controls.minDistance = 4;
 controls.maxDistance = 220;
 controls.zoomSpeed = 1.6;   // faster scroll so the bigger range is quick to cross
@@ -2055,19 +2056,27 @@ function cycle(d) { select(KINDS[(KINDS.indexOf(current) + d + KINDS.length) % K
 
 const cv = renderer.domElement;
 // capture phase so this runs before OrbitControls decides to rotate
+const touchIds = new Set();
+const TOUCH_WAIT = 110;   // ms a first finger waits to see if a second one (a pinch) is coming
+function tapAt(x, y) {    // one exact shot (or erase, or splash) right where you touched/clicked
+  holdT0 = performance.now();
+  if (anim.on && conductHeld()) { /* conducting, not firing */ }
+  else if (antimatter) amTap(x, y);
+  else if (erasing) { if (eraseAt(x, y)) gun.cool = 0.3; }
+  else if (piecesLeft > 0 && !shift.charging) { const t = targetAt(x, y); if (t) { fire(t); gun.cool = 0.32; } }
+}
 cv.addEventListener('pointerdown', e => {
   initAudio();
-  if (gun.active && e.pointerType === 'touch') { gun.active = false; controls.enabled = true; return; }
+  const touch = e.pointerType === 'touch';
+  if (touch) {
+    touchIds.add(e.pointerId);
+    if (touchIds.size > 1) { gun.active = false; gun.waiting = false; return; }   // a second finger: it's a pinch, never a shot
+  }
   if (gun.active || ended() || (e.pointerType === 'mouse' && e.button !== 0)) return;
   if (erasing || targetAt(e.clientX, e.clientY)) {
     gun.active = true; gun.id = e.pointerId; gun.x = e.clientX; gun.y = e.clientY; gun.cool = 0;
-    controls.enabled = false;
-    // fire this tap right now, so even a very quick click always places (or erases) something
-    holdT0 = performance.now();
-    if (anim.on && conductHeld()) { /* conducting, not firing */ }
-    else if (antimatter) amTap(e.clientX, e.clientY);
-    else if (erasing) { if (eraseAt(e.clientX, e.clientY)) gun.cool = 0.3; }
-    else if (piecesLeft > 0 && !shift.charging) { const t = targetAt(e.clientX, e.clientY); if (t) { fire(t); gun.cool = 0.32; } }
+    if (touch) { gun.waiting = true; gun.touchT = performance.now(); holdT0 = performance.now(); }   // fire once we know it's not a pinch
+    else { controls.enabled = false; gun.waiting = false; tapAt(e.clientX, e.clientY); }          // mouse: fire this click right now
   }
 }, { capture: true });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -2076,7 +2085,13 @@ addEventListener('pointermove', e => {
   if (gun.active && e.pointerId === gun.id) { gun.x = e.clientX; gun.y = e.clientY; }
   else if (e.pointerType === 'mouse' && !e.buttons) ghostTarget = targetAt(e.clientX, e.clientY);
 });
-const release = e => { if (gun.active && e.pointerId === gun.id) { gun.active = false; controls.enabled = true; } };
+const release = e => {
+  if (e.pointerType === 'touch') touchIds.delete(e.pointerId);
+  if (gun.active && e.pointerId === gun.id) {
+    if (gun.waiting) tapAt(gun.x, gun.y);   // a quick tap that ended before the pinch check still places
+    gun.active = false; gun.waiting = false; controls.enabled = true;
+  }
+};
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
 addEventListener('keydown', e => {
@@ -2152,7 +2167,8 @@ function pollPad(dt) {
 // ---------- shooting tick ----------
 function updateShooting(dt) {
   gun.cool -= dt;
-  const aim = gun.active ? gun : (pad.used && pad.firing) ? pad : keyFire ? mouse : null;
+  if (gun.active && gun.waiting && performance.now() - gun.touchT >= TOUCH_WAIT) { gun.waiting = false; tapAt(gun.x, gun.y); }
+  const aim = gun.active && !gun.waiting ? gun : (pad.used && pad.firing) ? pad : keyFire ? mouse : null;
   controls.autoRotate = !aim;
   // the trigger is the dial: a tap places exactly what you aim; holding hands it to the machine, which weaves
   if (aim) { if (!holdT0) holdT0 = performance.now(); } else holdT0 = 0;
@@ -2188,6 +2204,7 @@ function updateShooting(dt) {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const bounds = new THREE.Box3(), center = new THREE.Vector3(), sizeV = new THREE.Vector3();
+let lastWant = 0, pullTo = 0;
 const ease = t => 1 - Math.pow(1 - t, 3);
 reset();
 
@@ -2262,7 +2279,10 @@ renderer.setAnimationLoop(() => {
   // pull back as the construct grows
   const want = Math.max(10, bounds.getSize(sizeV).length() * (revealing ? 1.7 : 1.35));
   const dist = camera.position.distanceTo(controls.target);
-  if (dist < want && (!gun.active || revealing)) camera.position.sub(controls.target).multiplyScalar(1 + (want / dist - 1) * 0.03).add(controls.target);
+  if (want > lastWant + 0.01) pullTo = want;
+  lastWant = want;
+  if (pullTo && dist < pullTo && (!gun.active || revealing)) camera.position.sub(controls.target).multiplyScalar(1 + (pullTo / dist - 1) * 0.03).add(controls.target);
+  if (pullTo && dist >= pullTo - 0.05) pullTo = 0;
 
   glitch = Math.max(0, glitch - dt * 1.8);
   block = Math.max(0, block - dt * 3);
